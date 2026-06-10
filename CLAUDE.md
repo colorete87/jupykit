@@ -30,7 +30,7 @@ rm -rf "$SANDBOX"
 
 The file is organized as: **all function definitions → argv parser → validation → mode dispatch** at the very bottom. There is no top-level execution outside the final `case "$MODE"`.
 
-- **Modes** (mutually exclusive, default `run`): `run`, `install`, `install-nvim`, `update-keymaps`, `uninstall`, `doctor` → dispatched to `cmd_run`, `cmd_install`, `cmd_install_nvim`, `cmd_update_keymaps`, `cmd_uninstall`, `cmd_doctor`.
+- **Modes** (mutually exclusive, default `run`): `run`, `install`, `install-nvim`, `update-keymaps`, `update-md-highlight`, `uninstall`, `doctor` → dispatched to `cmd_run`, `cmd_install`, `cmd_install_nvim`, `cmd_update_keymaps`, `cmd_update_md_highlight`, `cmd_uninstall`, `cmd_doctor`.
 - **Phases inside `cmd_run`**: `run_sync` → `start_jupyter` → `start_jupynium` → `nvim` foreground. An `EXIT` trap calls `cleanup` to tear down jupyter + the jupynium process group.
 - **Wizard steps** (`cmd_install`): `wizard_step_venv` → `wizard_step_script` → `wizard_step_nvim` → summary. Each step honors override env vars (`WIZARD_VENV_CHOICE`, `WIZARD_BIN_CHOICE`, `WIZARD_NVIM_CHOICE`, `WIZARD_NVIM_LOAD`, `WIZARD_YES`) so flags like `--yes`, `--venv`, `--bin-only` flow through the same code paths as interactive prompts.
 
