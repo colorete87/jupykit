@@ -844,6 +844,9 @@ while (( $# > 0 )); do
     --update-keymaps)
       [[ "$MODE" == "run" ]] || die "only one mode flag allowed"
       MODE="update-keymaps" ;;
+    --update-md-highlight)
+      [[ "$MODE" == "run" ]] || die "only one mode flag allowed"
+      MODE="update-md-highlight" ;;
     --uninstall)
       [[ "$MODE" == "run" ]] || die "only one mode flag allowed"
       MODE="uninstall" ;;
@@ -891,6 +894,15 @@ if [[ "$MODE" == "update-keymaps" ]]; then
      || [[ -n "${WIZARD_NVIM_CHOICE:-}" ]] || [[ -n "${WIZARD_NVIM_LOAD:-}" ]] \
      || [[ -n "${WIZARD_NVIM_MD_HIGHLIGHT:-}" ]]; then
     die "--update-keymaps only accepts --nvim-keymaps and --yes"
+  fi
+fi
+
+# --update-md-highlight only accepts --nvim-md-highlight and --yes.
+if [[ "$MODE" == "update-md-highlight" ]]; then
+  if [[ -n "${WIZARD_VENV_CHOICE:-}" ]] || [[ -n "${WIZARD_BIN_CHOICE:-}" ]] \
+     || [[ -n "${WIZARD_NVIM_CHOICE:-}" ]] || [[ -n "${WIZARD_NVIM_LOAD:-}" ]] \
+     || [[ -n "${WIZARD_NVIM_KEYMAP:-}" ]]; then
+    die "--update-md-highlight only accepts --nvim-md-highlight and --yes"
   fi
 fi
 
@@ -1371,6 +1383,40 @@ cmd_update_keymaps() {
   fi
 }
 
+# ---------- Mode: update-md-highlight ----------
+cmd_update_md_highlight() {
+  setup_colors
+  echo "jupykit $JUPYKIT_VERSION — update markdown highlight"
+
+  if [[ ! -f "$NVIM_PLUGIN_FILE" ]]; then
+    die "No existing plugin file at $NVIM_PLUGIN_FILE. Run --install or --install-nvim first."
+  fi
+
+  local load_mode
+  load_mode=$(_detect_plugin_load_mode "$NVIM_PLUGIN_FILE")
+  if [[ -z "$load_mode" ]]; then
+    die "Could not detect load mode from $NVIM_PLUGIN_FILE. Run --install-nvim to regenerate."
+  fi
+  echo "  Detected load mode: $load_mode"
+
+  local keymaps_list
+  keymaps_list=$(_detect_plugin_keymaps "$NVIM_PLUGIN_FILE")
+  echo "  Detected keymaps: ${keymaps_list:-(none)}"
+
+  local md_highlight
+  md_highlight=$(_prompt_md_highlight)
+
+  local new_plugin_content
+  new_plugin_content=$(_generate_plugin_lua "$load_mode" "$keymaps_list" "$JUPYKIT_PROJECT_VENV" "$md_highlight")
+
+  local backup="$NVIM_PLUGIN_FILE.bak.$(date +%Y%m%d-%H%M%S)"
+  mv "$NVIM_PLUGIN_FILE" "$backup"
+  echo "  Backed up old plugin file → $backup"
+
+  echo "$new_plugin_content" > "$NVIM_PLUGIN_FILE"
+  echo "  Wrote $NVIM_PLUGIN_FILE (md highlight: $md_highlight)"
+}
+
 # ---------- Mode: uninstall ----------
 
 # Confirm a destructive uninstall action. Returns 0 (proceed) or 1 (skip).
@@ -1705,8 +1751,9 @@ case "$MODE" in
   run)             cmd_run ;;
   install)         cmd_install ;;
   install-nvim)    cmd_install_nvim ;;
-  update-keymaps)  cmd_update_keymaps ;;
-  uninstall)       cmd_uninstall ;;
+  update-keymaps)       cmd_update_keymaps ;;
+  update-md-highlight)  cmd_update_md_highlight ;;
+  uninstall)            cmd_uninstall ;;
   doctor)          cmd_doctor ;;
   *)               die "internal error: unknown MODE=$MODE" ;;
 esac
