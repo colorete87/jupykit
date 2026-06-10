@@ -321,6 +321,8 @@ NVIM_HOST_FILE="$NVIM_CONFIG_DIR/jupykit.lua"
 # $1 = mode (ft|cmd|eager|manual)
 # $2 = keymaps — comma-separated list of enabled keymaps (jj,jk,jcr) or empty
 # $3 = project_venv_basename (e.g. ".jupykit-venv") — embedded in the lua resolver
+# $4 = md_highlight (yes|no, default "no") — whether to emit the markdown
+#      cell separator highlight block in the init function
 # stdout = the generated lua content
 #
 # Two non-obvious design points:
