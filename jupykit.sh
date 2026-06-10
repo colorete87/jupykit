@@ -40,6 +40,9 @@ Modes (mutually exclusive; default is to orchestrate):
   --install              Run the interactive setup wizard
   --install-nvim         Configure nvim only (skip venv + script install)
   --update-keymaps       Update keymaps in existing nvim plugin spec
+  --update-md-highlight  Toggle markdown cell separator highlight in
+                         existing nvim plugin spec (preserves load mode
+                         and keymaps via detection)
   --uninstall            Reverse --install: prompts for each component (venv,
                          ~/.local/bin script, shellrc export, nvim configs,
                          per-project run dir). Detected only; safe to re-run.
@@ -52,6 +55,9 @@ Wizard flags (apply to --install / --install-nvim; --yes also applies to --unins
   --no-nvim-install      Skip nvim configuration step (--install only)
   --nvim-load ft|cmd|eager|manual    Lazy loading strategy
   --nvim-keymaps all|none|jj,jJ,jX,jcr,jx,jc,jk,jo  Optional <leader>j keymaps
+  --nvim-md-highlight yes|no         Whether to highlight '# %% [markdown]'
+                                     lines like '# %%' code separators
+                                     (default: yes with --yes)
 
 Sync options:
   --no-sync              Skip the sync phase entirely
