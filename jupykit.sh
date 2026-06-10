@@ -587,6 +587,25 @@ _prompt_keymaps() {
   echo "$result"
 }
 
+# Prompt for markdown highlight preference. Echoes "yes" or "no".
+# Honors WIZARD_NVIM_MD_HIGHLIGHT env var: "yes"/"y" → yes, "no"/"n" → no.
+# Falls back to interactive prompt with default Y.
+_prompt_md_highlight() {
+  if [[ -n "${WIZARD_NVIM_MD_HIGHLIGHT:-}" ]]; then
+    case "${WIZARD_NVIM_MD_HIGHLIGHT,,}" in
+      yes|y) echo "yes"; return 0 ;;
+      no|n)  echo "no";  return 0 ;;
+      *)     die "WIZARD_NVIM_MD_HIGHLIGHT must be 'yes' or 'no'" ;;
+    esac
+  fi
+  echo "  Highlight '# %% [markdown]' lines the same as '# %%' code separators?" >&2
+  echo "    [Y] Yes (recommended)" >&2
+  echo "    [N] No, use jupynium defaults" >&2
+  local letter
+  letter=$(prompt_letter "  Choice" "YN" "Y")
+  [[ "$letter" == "Y" ]] && echo "yes" || echo "no"
+}
+
 # Detect load mode from an existing plugin file. Echoes the mode string
 # (ft|cmd|eager|manual) or empty if detection fails.
 _detect_plugin_load_mode() {
