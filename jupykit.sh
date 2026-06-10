@@ -663,9 +663,10 @@ _detect_plugin_keymaps() {
 wizard_step_nvim() {
   local venv_path="$1"
   if (( WIZARD_YES )); then
-    [[ -z "${WIZARD_NVIM_CHOICE:-}" ]] && WIZARD_NVIM_CHOICE="Y"
-    [[ -z "${WIZARD_NVIM_LOAD:-}" ]]   && WIZARD_NVIM_LOAD="ft"
-    [[ -z "${WIZARD_NVIM_KEYMAP:-}" ]] && WIZARD_NVIM_KEYMAP="none"
+    [[ -z "${WIZARD_NVIM_CHOICE:-}" ]]       && WIZARD_NVIM_CHOICE="Y"
+    [[ -z "${WIZARD_NVIM_LOAD:-}" ]]         && WIZARD_NVIM_LOAD="ft"
+    [[ -z "${WIZARD_NVIM_KEYMAP:-}" ]]       && WIZARD_NVIM_KEYMAP="none"
+    [[ -z "${WIZARD_NVIM_MD_HIGHLIGHT:-}" ]] && WIZARD_NVIM_MD_HIGHLIGHT="yes"
   fi
   echo >&2
   echo "[3/4] Neovim plugin (jupynium.nvim)" >&2
@@ -713,11 +714,14 @@ wizard_step_nvim() {
   local keymaps_list
   keymaps_list=$(_prompt_keymaps)
 
+  local md_highlight
+  md_highlight=$(_prompt_md_highlight)
+
   # Generate content. python_host is resolved inside the lua spec itself
   # (no separate lua/config/jupykit.lua needed), so the spec stays portable
   # across projects and survives even when LazyVim doesn't auto-require it.
   local new_plugin_content
-  new_plugin_content=$(_generate_plugin_lua "$load_mode" "$keymaps_list" "$JUPYKIT_PROJECT_VENV")
+  new_plugin_content=$(_generate_plugin_lua "$load_mode" "$keymaps_list" "$JUPYKIT_PROJECT_VENV" "$md_highlight")
 
   # Plugin file: backup/skip/diff prompt if it exists
   mkdir -p "$NVIM_PLUGINS_DIR"
@@ -825,6 +829,12 @@ while (( $# > 0 )); do
         *) [[ "$1" =~ ^(jj|jJ|jX|jcr|jx|jc|jk|jo)(,(jj|jJ|jX|jcr|jx|jc|jk|jo))*$ ]] || die "--nvim-keymaps must be 'all', 'none', or a comma-separated subset of jj,jJ,jX,jcr,jx,jc,jk,jo"
            WIZARD_NVIM_KEYMAP="$1" ;;
       esac ;;
+    --nvim-md-highlight)
+      shift
+      case "${1:-}" in
+        yes|no) WIZARD_NVIM_MD_HIGHLIGHT="$1" ;;
+        *) die "--nvim-md-highlight must be 'yes' or 'no'" ;;
+      esac ;;
     --install)
       [[ "$MODE" == "run" ]] || die "only one mode flag allowed"
       MODE="install" ;;
@@ -857,11 +867,12 @@ if (( SYNC_ONLY == 1 )) && { (( DO_JUPYTER == 0 )) || (( DO_JUPYNIUM == 0 )) || 
 fi
 
 # Wizard flags require a wizard mode.
-if [[ "$MODE" != "install" && "$MODE" != "install-nvim" && "$MODE" != "uninstall" && "$MODE" != "update-keymaps" ]]; then
+if [[ "$MODE" != "install" && "$MODE" != "install-nvim" && "$MODE" != "uninstall" && "$MODE" != "update-keymaps" && "$MODE" != "update-md-highlight" ]]; then
   if (( WIZARD_YES )) || [[ -n "${WIZARD_VENV_CHOICE:-}" ]] \
      || [[ -n "${WIZARD_BIN_CHOICE:-}" ]] || [[ -n "${WIZARD_NVIM_CHOICE:-}" ]] \
-     || [[ -n "${WIZARD_NVIM_LOAD:-}" ]]  || [[ -n "${WIZARD_NVIM_KEYMAP:-}" ]]; then
-    die "wizard flags (--yes/--venv/--bin-only/--no-nvim-install/--nvim-load/--nvim-keymaps) require --install, --install-nvim, --update-keymaps, or --uninstall"
+     || [[ -n "${WIZARD_NVIM_LOAD:-}" ]]  || [[ -n "${WIZARD_NVIM_KEYMAP:-}" ]] \
+     || [[ -n "${WIZARD_NVIM_MD_HIGHLIGHT:-}" ]]; then
+    die "wizard flags (--yes/--venv/--bin-only/--no-nvim-install/--nvim-load/--nvim-keymaps/--nvim-md-highlight) require --install, --install-nvim, --update-keymaps, --update-md-highlight, or --uninstall"
   fi
 fi
 
@@ -869,15 +880,16 @@ fi
 if [[ "$MODE" == "uninstall" ]]; then
   if [[ -n "${WIZARD_VENV_CHOICE:-}" ]] || [[ -n "${WIZARD_BIN_CHOICE:-}" ]] \
      || [[ -n "${WIZARD_NVIM_CHOICE:-}" ]] || [[ -n "${WIZARD_NVIM_LOAD:-}" ]] \
-     || [[ -n "${WIZARD_NVIM_KEYMAP:-}" ]]; then
-    die "--uninstall only accepts --yes; --venv/--bin-only/--no-nvim-install/--nvim-load/--nvim-keymaps are install-only"
+     || [[ -n "${WIZARD_NVIM_KEYMAP:-}" ]] || [[ -n "${WIZARD_NVIM_MD_HIGHLIGHT:-}" ]]; then
+    die "--uninstall only accepts --yes; --venv/--bin-only/--no-nvim-install/--nvim-load/--nvim-keymaps/--nvim-md-highlight are install-only"
   fi
 fi
 
 # --update-keymaps only accepts --nvim-keymaps and --yes.
 if [[ "$MODE" == "update-keymaps" ]]; then
   if [[ -n "${WIZARD_VENV_CHOICE:-}" ]] || [[ -n "${WIZARD_BIN_CHOICE:-}" ]] \
-     || [[ -n "${WIZARD_NVIM_CHOICE:-}" ]] || [[ -n "${WIZARD_NVIM_LOAD:-}" ]]; then
+     || [[ -n "${WIZARD_NVIM_CHOICE:-}" ]] || [[ -n "${WIZARD_NVIM_LOAD:-}" ]] \
+     || [[ -n "${WIZARD_NVIM_MD_HIGHLIGHT:-}" ]]; then
     die "--update-keymaps only accepts --nvim-keymaps and --yes"
   fi
 fi
