@@ -1352,8 +1352,12 @@ cmd_update_keymaps() {
   local keymaps_list
   keymaps_list=$(_prompt_keymaps)
 
+  local md_highlight
+  md_highlight=$(_detect_plugin_md_highlight "$NVIM_PLUGIN_FILE")
+  echo "  Detected md highlight: $md_highlight"
+
   local new_plugin_content
-  new_plugin_content=$(_generate_plugin_lua "$load_mode" "$keymaps_list" "$JUPYKIT_PROJECT_VENV")
+  new_plugin_content=$(_generate_plugin_lua "$load_mode" "$keymaps_list" "$JUPYKIT_PROJECT_VENV" "$md_highlight")
 
   local backup="$NVIM_PLUGIN_FILE.bak.$(date +%Y%m%d-%H%M%S)"
   mv "$NVIM_PLUGIN_FILE" "$backup"
