@@ -621,6 +621,43 @@ _detect_plugin_load_mode() {
   fi
 }
 
+# Detect whether the existing plugin file has the markdown highlight block.
+# Echoes "yes" if the apply_jupykit_highlights marker is found, "no" otherwise.
+_detect_plugin_md_highlight() {
+  local file="$1"
+  if grep -q 'apply_jupykit_highlights' "$file" 2>/dev/null; then
+    echo "yes"
+  else
+    echo "no"
+  fi
+}
+
+# Detect which optional keymaps are present in the existing plugin file.
+# Echoes a comma-separated list in canonical order (jj,jJ,jX,jcr,jx,jc,jk,jo)
+# or the empty string if none are present.
+_detect_plugin_keymaps() {
+  local file="$1"
+  local -a names=( jj jJ jX jcr jx jc jk jo )
+  local -a markers=(
+    '"<leader>jj"'
+    '"<leader>jJ"'
+    '"<leader>jX"'
+    '"<leader>j<CR>"'
+    '"<leader>jx"'
+    '"<leader>jc"'
+    '"<leader>jk"'
+    '"<leader>jo"'
+  )
+  local result="" i
+  for i in "${!names[@]}"; do
+    if grep -qF "${markers[$i]}" "$file" 2>/dev/null; then
+      [[ -n "$result" ]] && result+=","
+      result+="${names[$i]}"
+    fi
+  done
+  echo "$result"
+}
+
 # Step 3: optionally write the nvim plugin spec.
 # $1 = venv_path (from step 1, needed for python3_host_prog).
 wizard_step_nvim() {
