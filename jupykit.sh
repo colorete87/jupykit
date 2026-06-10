@@ -338,7 +338,19 @@ NVIM_HOST_FILE="$NVIM_CONFIG_DIR/jupykit.lua"
 #    from cwd looking for a project-local venv, so this single spec file
 #    works across multiple projects.
 _generate_plugin_lua() {
-  local mode="$1" keymaps="${2:-}" project_venv="${3:-.jupykit-venv}"
+  local mode="$1" keymaps="${2:-}" project_venv="${3:-.jupykit-venv}" md_highlight="${4:-no}"
+  local highlight_block=""
+  if [[ "$md_highlight" == "yes" ]]; then
+    highlight_block='
+      local function apply_jupykit_highlights()
+        vim.cmd("hi! link JupyniumMarkdownCellSeparator JupyniumCodeCellSeparator")
+      end
+      apply_jupykit_highlights()
+      vim.api.nvim_create_autocmd("ColorScheme", {
+        callback = apply_jupykit_highlights,
+        group = vim.api.nvim_create_augroup("jupykit_highlights", { clear = true }),
+      })'
+  fi
   local triggers
   case "$mode" in
     ft)     triggers='event = { { event = { "BufReadPre", "BufNewFile" }, pattern = { "*.ju.*" } } },' ;;
@@ -486,6 +498,7 @@ return {
         end,
         group = vim.api.nvim_create_augroup("jupykit_notebook_url", { clear = true }),
       })
+$highlight_block
     end,
     opts = function()
       -- Resolve the jupykit venv python at plugin-load time. Matches the
